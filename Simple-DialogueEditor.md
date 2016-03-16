@@ -37,12 +37,15 @@ In this tutorial I'm going to show you how to write simple dialogue system. To d
     * (c) exit from dialogue
 
 
-# Box phrases
+# Box sequences
 
+1.
 In case if player don't have a key
  * (D) You don't have a key
  * (P) Ok
  * (c) exit from dialogue
+
+2.
 In case have a key
  * (P) [open box]
  * (D) you've got a persimmon
