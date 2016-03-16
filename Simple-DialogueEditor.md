@@ -28,12 +28,13 @@ Bender Sequences:
  * (D) Did you find the persimmon?
  * (P) [Not yet]
    * (D) And what are you doing here?
-   * (P) "I'll be right back"
-   * (C) exit from dialogue
+    * (P) "I'll be right back"
+    * (C) exit from dialogue
  * (C) [yes, here you are(give key to bender)]
    * (D) Let's see.. iftaḥ yā simsim... тыщ пыщ
-   * (c) open door (physical)
-   * (c) exit from dialogue
+    * (c) get persimmon from player inventory
+    * (c) open door (physical)
+    * (c) exit from dialogue
 
 Box phrases
 In case if player don't have a key
