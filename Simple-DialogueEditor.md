@@ -11,7 +11,7 @@ In this tutorial I'm going to show you how to write simple dialogue system. To d
  
 ![level design](https://cloud.githubusercontent.com/assets/1671030/13818222/1b28c488-eba6-11e5-8dd8-86c2f4f1a714.png)
 
-Bender Sequences:
+# Bender Sequences:
 
 1. 
  * (D) you shall not pass
@@ -36,7 +36,9 @@ Bender Sequences:
     * (c) open door (physical)
     * (c) exit from dialogue
 
-Box phrases
+
+# Box phrases
+
 In case if player don't have a key
  * (D) You don't have a key
  * (P) Ok
