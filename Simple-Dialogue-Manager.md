@@ -79,11 +79,20 @@ And component which we will attach to actors (box, Bender and player). Also let'
     public class Inventory : MonoBehaviour {
         public List<Slot> Slots;
 
-        public void AddItem(ItemType item, int count){
-            Slot slot = GetSlotForType(item);
+        //Could accept negative value
+        public void AddItem(ItemType itemType, int count){
+            if (count > 0){
+                IncreaseItemNumberOn(itemType, count);
+            } else {
+                DecreaseItemNumberOn(itemType, -count);
+            }
+        }
+
+        void IncreaseItemNumberOn(ItemType itemType, int count){
+            Slot slot = GetSlotForType(itemType);
             if (slot == null){
                 slot = new Slot(){
-                    Item = item,
+                    Item = itemType,
                     Count = count
                 };
             } else {
@@ -91,8 +100,8 @@ And component which we will attach to actors (box, Bender and player). Also let'
             }
         }
 
-        public void RemoveItem(ItemType item, int count){
-            Slot slot = GetSlotForType(item);
+        void DecreaseItemNumberOn(ItemType itemType, int count){
+            Slot slot = GetSlotForType(itemType);
             if (slot == null){
                //good we don't have this item, can't remove anything
             } else {
@@ -112,7 +121,7 @@ And component which we will attach to actors (box, Bender and player). Also let'
         Slot GetSlotForType(ItemType item){
             return Slots.First((arg) => arg.Item == item);
         }
-    } 
+    }      
 ```
 
 After that we would need to add this component to our box, player and Bender. and setup items if needed
@@ -172,6 +181,54 @@ public enum PhraseOwner{
     public class ShowPhrase : DialogueNode {
         public PhraseOwner Owner;
         public string Text;
+        [OneWay]
+        public DialogueNode NextStep;
+
+        public override void Execute(GameObject actor, GameObject opponent)
+        {
+            throw new System.NotImplementedException();
+        }
+    }
+```
+As you can see we use attribute ```[OneWay]``` it identify which node we would call next. I think we will wait while user press button to go to the next node
+
+###PlayerResponse.cs
+
+```C#
+    public class PlayerResponse : DialogueNode {
+        public string Caption;
+        [OneWay]
+        public DialogueNode NextStep;
+
+        public override void Execute(GameObject actor, GameObject opponent)
+        {
+            throw new System.NotImplementedException();
+        }            
+    }
+
+    public class PlayerResponse2Button : DialogueNode {
+        public string Caption1;
+        [OneWay]
+        public DialogueNode NextStepOn1;
+
+        public string Caption2;
+        [OneWay]
+        public DialogueNode NextStepOn2;
+
+        public override void Execute(GameObject actor, GameObject opponent)
+        {
+            throw new System.NotImplementedException();
+        }            
+    }
+```
+
+###PlayAnimation.cs
+Here we would have a link to another external asset. it's not an issue at all.
+```C#
+    public class PlayAnimation : DialogueNode {
+        public AnimationClip Animation;
+        [OneWay]
+        public DialogueNode NextStep;
 
         public override void Execute(GameObject actor, GameObject opponent)
         {
@@ -180,6 +237,84 @@ public enum PhraseOwner{
     }
 ```
 
+###AddItem.cs
+Here we can use inventory method which we created before
+```C#
+ public class AddItem : DialogueNode {
+        public Owner    Owner;
+        public ItemType ItemType;
+        public int      ItemNumber;
+        [OneWay]
+        public DialogueNode NextStep;
+
+        public override void Execute(GameObject actor, GameObject opponent)
+        {
+            GameObject actualOwner = Owner == Owner.Actor ? actor : opponent;
+            Inventory inventory = actualOwner.GetComponent<Inventory>();
+            if (inventory == null){
+                Debug.LogErrorFormat("can't find inventory on {0} gameObject ", actualOwner.name, actualOwner);
+            } else {
+                inventory.AddItem(ItemType, ItemNumber);
+            }
+            NextStep.Execute(actor, opponent);
+        }
+    }
+```
+
+###HasItem.cs
+On the full game probably would be reasonable to create more complex condition like how many items we have whether it has specific count and so on but for now we will just check is it exists or not.
+we would use copy paste code  from previous class, but if you will use it one more time in another node, don't forget to extract method and use it.
+```C#
+    public class HasItem : DialogueNode {
+        public Owner Owner;
+        public ItemType Item;
+
+        [OneWay]
+        public DialogueNode Yes;
+        [OneWay]
+        public DialogueNode No;
 
 
+        public override void Execute(GameObject actor, GameObject opponent)
+        {
+            GameObject actualOwner = Owner == Owner.Actor ? actor : opponent;
+            Inventory inventory = actualOwner.GetComponent<Inventory>();
+            if (inventory == null){
+                Debug.LogErrorFormat("can't find inventory on {0} gameObject ", actualOwner.name, actualOwner);
+            } else {
+                if (inventory.HasItem(Item)){
+                    Yes.Execute(actor, opponent);
+                } else {
+                    No.Execute(actor, opponent);
+                }
+            }
+        }
+    }
+```
+### CloseDialogue.cs
+I wan't to make sure that we closed all popup windows here. not sure maybe we can just delete it
+```C#
+    public class CloseDialogue : DialogueNode {
+        
+        public override void Execute(GameObject actor, GameObject opponent)
+        {
+            throw new System.NotImplementedException();
+        }
+    }
+```
+
+p.s. One more thing what you can create is a node which has Dialogue(our main graph) as parameter, so in this case you can split one complex dialogue to sub dialogue branches.
+
+## Design first dialogue
+Ok. Now we have all configs node. so let's create our first dialogue config. Create separated folder for configs and go to context menu (right mouse button) and click _Create/NodeInspectorDemo/Dialogue_ or another one which you provide above for your dialogue
+
+Then you need to open NodeInspector it locate at the top unity bar _Window/NodeInspector_
+This inspector works for all selected in project tab configs. so if you don't select your dialogue it will show nothing
+On TopLeft corner  on the inspector bar you will find option _Create_. Use it to create new node configs.
+
+![NodeInspector create menu](https://cloud.githubusercontent.com/assets/1671030/13841507/bcdfc92e-ec42-11e5-95ea-fe0f41fea2da.png)
+
+ so let's create some instances and create our first dialogue.
+
+This is what i've got for our Bender NPC.
 
