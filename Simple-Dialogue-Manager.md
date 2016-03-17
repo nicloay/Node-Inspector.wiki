@@ -1,0 +1,185 @@
+# Preface
+In this tutorial I'm going to show you how to write simple dialogue system. To do that let's write simple design document
+# Idea
+1. Player spawned at closed room with box NPC and one door. Each elements is a built in unity 3d objects (cubes, spheres, capsules.)
+2. At the left side we have a box. If user come to this box he will get a message "this box is closed. do you have a key?"
+3. on the ride side we have a door, and one more character let's say... Bender.
+4. Character has following commands and dialogue sequences 
+4. 1. (D) - dialogue phrase 
+4. 2. (c) - command 
+4. 3. (P) [ok] [no] - player response with one-two buttons "ok" "no" in this case could be long one like [see you later, bye]
+ 
+![level design](https://cloud.githubusercontent.com/assets/1671030/13818222/1b28c488-eba6-11e5-8dd8-86c2f4f1a714.png)
+
+# Bender Sequences:
+
+1. 
+ * (D) you shall not pass
+ * (P) [but i want to pee]
+ * (D) I wan't to tell you something...  "Luke i'm your father"
+ * (P) [Hey just let me in]
+ * (D) Ok Jerzy, but you must bring me a persimmon
+ * (P) [Where i can find a persimmon?]
+ * (D) In that green box. here is a key
+ * (C) give key to player (store key at player inventory)
+ * (P) good (C) exit from dialogue
+ * (P) [could you repeat please] (c) repeat sequence from beginning 
+2.
+ * (D) Did you find the persimmon?
+ * (P) [Not yet]
+   * (D) And what are you doing here?
+    * (P) "I'll be right back"
+    * (C) exit from dialogue
+ * (C) [yes, here you are(give key to bender)]
+   * (D) Let's see.. iftaḥ yā simsim... тыщ пыщ
+    * (c) get persimmon from player inventory
+    * (c) open door (physical)
+    * (c) exit from dialogue
+
+
+# Box sequences
+
+1.
+In case if player don't have a key
+ * (D) You don't have a key
+ * (P) Ok
+ * (c) exit from dialogue
+
+2.
+In case have a key
+ * (P) [open box]
+ * (D) you've got a persimmon
+ * (c) put persimmon to player inventory
+ * (P) exit
+ * (c) exit from dialogue
+
+
+# Programming
+## Inventory
+Let's define which inventory we would have and how we would work with them.
+In this project I'll create a one enum which will contains all game items.
+
+### ItemType.cs
+```C#
+    public enum ItemType{
+        Key,
+        Persimmon
+    } 
+```
+
+### Inventory.cs
+And component which we will attach to actors (box, Bender and player). Also let's define some method which we will use later like check whether we have item, increment or decrement item count. because we would want to store item and number so i'll create one more class which would store this info.
+```C#
+    [Serializable]
+    public class Slot{
+        public ItemType Item;
+        public int  Count;
+    }
+
+    public class Inventory : MonoBehaviour {
+        public List<Slot> Slots;
+
+        public void AddItem(ItemType item, int count){
+            Slot slot = GetSlotForType(item);
+            if (slot == null){
+                slot = new Slot(){
+                    Item = item,
+                    Count = count
+                };
+            } else {
+                slot.Count+= count;
+            }
+        }
+
+        public void RemoveItem(ItemType item, int count){
+            Slot slot = GetSlotForType(item);
+            if (slot == null){
+               //good we don't have this item, can't remove anything
+            } else {
+                slot.Count -= count;
+                if (slot.Count < 0){
+                    Slots.Remove(slot);
+                }
+            }
+        }
+
+        public bool HasItem(ItemType item){
+            Slot slot = GetSlotForType(item);
+            return slot != null && slot.Count > 0;
+        }
+
+        // On later game we can return collection because one item could be stored at several slots
+        Slot GetSlotForType(ItemType item){
+            return Slots.First((arg) => arg.Item == item);
+        }
+    } 
+```
+
+After that we would need to add this component to our box, player and Bender. and setup items if needed
+e.g. this is how box inventory looks like. 
+
+![inventory box](https://cloud.githubusercontent.com/assets/1671030/13838625/dbe0625c-ec2e-11e5-8b21-e257032f6d51.png)
+
+p.s. Don't forget to add empty inventory to the Player
+
+## Sequence configs
+
+Here we need to setup our configs. dialogue flow and so on. We want to config following things
+
+1. Show phrases (this is what NPC will tell us)
+2. Player response 1 button (give player options to select several buttons)
+3. Player response 2 button (right now we don't support arrays or nesting for nodes this is why we have several configs)
+4. Trigger animation (open door)
+5. Increment/decrement items (give/take persimmon or key)
+6. Check condition (do we have item or not to trigger different dialogue branches)
+7. Close Dialogue
+
+And then later we would add triggers to our intractable objects and NPC, and then player will com to this zone npc or object will setup 2 parameters self gameObject and opponent game object and start playing sequences. So inside the config if we would need to check some parameters we will just use standard GetComponent<> behavior to check self or opponent inventory.
+
+So. let's start and make this configurable scriptable objects
+
+### DialogueSequence.cs and DialogueNode.cs
+
+First we need to create some kind of interface who will accept message with actor and opponent info and this class must deprive from ```ScriptableObjectNode``` because this class contains editor ui rect info. position of our node inside graph
+
+```C# 
+    public abstract class DialogueNode : ScriptableObjectNode {
+        public abstract void Execute(GameObject actor, GameObject opponent);
+    }  
+``` 
+
+And this is our dialogue holder it will keep all config nodes. 
+
+```C#
+    [CreateAssetMenu(menuName = "NodeInspectorDemo/Dialogue")]
+    public class DialogueSequence : ScriptableObject {
+        [GraphAttribute("StartItem")]
+        public List<DialogueNode> Items;
+        public DialogueNode StartItem;
+
+    }
+```
+```GraphAttribute``` parameter is a a name of the property which used to identify first node what we should use on dialogue start.
+
+### ShowPhrase.cs
+At the phrase we would nee to use some kind of controller which will show the text on the screen, but we didn't implement it yet, so it's just commented here. Also we would define who will say this phrase
+```C#
+public enum PhraseOwner{
+        Actor,
+        Opponent
+    }
+
+    public class ShowPhrase : DialogueNode {
+        public PhraseOwner Owner;
+        public string Text;
+
+        public override void Execute(GameObject actor, GameObject opponent)
+        {
+            throw new System.NotImplementedException();
+        }
+    }
+```
+
+
+
+
