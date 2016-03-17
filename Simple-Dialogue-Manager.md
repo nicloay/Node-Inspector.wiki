@@ -149,9 +149,10 @@ So. let's start and make this configurable scriptable objects
 
 ### DialogueSequence.cs and DialogueNode.cs
 
-First we need to create some kind of interface who will accept message with actor and opponent info and this class must deprive from ```ScriptableObjectNode``` because this class contains editor ui rect info. position of our node inside graph
+First we need to create some kind of interface who will accept message with actor and opponent info and this class must deprive from ```ScriptableObjectNode``` because this class contains editor ui rect info. position of our node inside graph. As you can se it marked as ```[OneWay]``` because we want to link all our object to properties.
 
 ```C# 
+    [OneWay]
     public abstract class DialogueNode : ScriptableObjectNode {
         public abstract void Execute(GameObject actor, GameObject opponent);
     }  
