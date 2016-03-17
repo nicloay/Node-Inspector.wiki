@@ -63,9 +63,12 @@ In this project I'll create a one enum which will contains all game items.
 ```C#
     public enum ItemType{
         Key,
-        Persimmon
+        Persimmon,
+        _SpokeWithBender
     } 
 ```
+
+I've used a small hack here. All service items i'll start with underscore sign like _SpokeWithBender_ and I'll use this as variable holder. (so we will able to mark players that they finished some dialogue flow). In normal system usually used scriptable languages like Lua, but we don't won't to overcomplicate this project.
 
 ### Inventory.cs
 And component which we will attach to actors (box, Bender and player). Also let's define some method which we will use later like check whether we have item, increment or decrement item count. because we would want to store item and number so i'll create one more class which would store this info.
@@ -318,4 +321,3 @@ On TopLeft corner  on the inspector bar you will find option _Create_. Use it to
  so let's create some instances and create our first dialogue.
 
 This is what i've got for our Bender NPC.
-
