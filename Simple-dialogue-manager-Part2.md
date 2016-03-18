@@ -122,3 +122,9 @@ So lets create UI Stuff and write single controller which will controll all UI e
 
 ## UI
 
+Here is my layout
+
+![UI layout](https://cloud.githubusercontent.com/assets/1671030/13874407/280b148c-ed11-11e5-8b98-752f84028a60.png)
+
+And here is a controller which will control all ui elements. and also has a self static variable. it would be our pseudo singleton
+
