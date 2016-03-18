@@ -11,7 +11,7 @@ We will create custom collider (trigger-on) with area. If player come to this ar
         public DialogueSequence Dialogue;
 
         void OnTriggerEnter(Collider other){
-            if ((other.gameObject.layer & OpponentLayerMask.value ) != 0){                
+            if (((1 << other.gameObject.layer) & OpponentLayerMask.value ) != 0){                                
                 Dialogue.StartItem.Execute(gameObject, other.gameObject);
             }
         }
@@ -88,4 +88,37 @@ It's time to test this component. what we should do first is make this node as d
 
 ![Default node](https://cloud.githubusercontent.com/assets/1671030/13872630/613c7ae0-ed05-11e5-8e0c-879903dae281.png)
 
-After that you would see "Start Node" at the top right corner
+After that you would see "Start Node" at the top right corner.
+
+let's create "open door" animation. I won't explain how to do that it's quite standard process. i'll just move this door up and store animation file to Animation folder
+
+And don't forget to setup our play animation config. You need to choose Onwer=Actor,  objectkey=door, Animation=link to your file
+
+We need somehow control our character so let's create one which will go left and right. Add rigid body to your Player game object and lock everything except of _X Position_
+
+##CharacterController.cs
+```C#
+    public class CharacterController : MonoBehaviour {
+        public float Force = 0.5f;
+        float xInput = 0.0f;
+        
+        void Update () {
+            xInput = Input.GetAxis("Horizontal");
+        }
+        
+        void FixedUpdate(){        
+            GetComponent<Rigidbody>().AddForce(new Vector3(xInput*Force, 0 ,0), ForceMode.VelocityChange);        
+        }
+    }
+```
+
+I've also added kinematic rigid body to our door. 
+If you did everything right when you will come to bender he will open the door.
+
+# Message boxes
+for this tutorials would be simplest to use Unity ui and show all text at the bottom side of the screen.
+We know that we need one text box and max 2 buttons.
+So lets create UI Stuff and write single controller which will controll all UI elements.
+
+## UI
+
