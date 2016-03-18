@@ -1,5 +1,8 @@
 # Preface
 In this tutorial I'm going to show you how to write simple dialogue system. To do that let's write simple design document
+At the end of this part you will get an editor window and first dialogue configurations which would looks like this
+![Dialogue editor config](https://cloud.githubusercontent.com/assets/1671030/13869947/652fced4-ecf3-11e5-93d3-1031a97828e8.png)
+
 # Idea
 1. Player spawned at closed room with box NPC and one door. Each elements is a built in unity 3d objects (cubes, spheres, capsules.)
 2. At the left side we have a box. If user come to this box he will get a message "this box is closed. do you have a key?"
