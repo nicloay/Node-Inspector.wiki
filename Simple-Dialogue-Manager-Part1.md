@@ -7,16 +7,16 @@ At the end of this part you will get an editor window and first dialogue configu
 1. Player spawned at closed room with box NPC and one door. Each elements is a built in unity 3d objects (cubes, spheres, capsules.)
 2. At the left side we have a box. If user come to this box he will get a message "this box is closed. do you have a key?"
 3. on the ride side we have a door, and one more character let's say... Bender.
-4. Character has following commands and dialogue sequences 
-4. 1. (D) - dialogue phrase 
-4. 2. (c) - command 
+4. Character has following commands and dialogue sequences
+4. 1. (D) - dialogue phrase
+4. 2. (c) - command
 4. 3. (P) [ok] [no] - player response with one-two buttons "ok" "no" in this case could be long one like [see you later, bye]
- 
+
 ![level design](https://cloud.githubusercontent.com/assets/1671030/13818222/1b28c488-eba6-11e5-8dd8-86c2f4f1a714.png)
 
 # Bender Sequences:
 
-1. 
+1.
  * (D) you shall not pass
  * (P) [but i want to pee]
  * (D) I wan't to tell you something...  "Luke i'm your father"
@@ -26,7 +26,7 @@ At the end of this part you will get an editor window and first dialogue configu
  * (D) In that green box. here is a key
  * (C) give key to player (store key at player inventory)
  * (P) good (C) exit from dialogue
- * (P) [could you repeat please] (c) repeat sequence from beginning 
+ * (P) [could you repeat please] (c) repeat sequence from beginning
 2.
  * (D) Did you find the persimmon?
  * (P) [Not yet]
@@ -59,8 +59,9 @@ In case have a key
 
 # Programming
 ## Inventory
-Let's define which inventory we would have and how we would work with them.
-In this project I'll create a one enum which will contains all game items.
+
+Let's define our inventory and how we want to work with it.
+In this project I'll create a simple enum which will contain all game items.
 
 ### ItemType.cs
 ```C#
@@ -68,13 +69,13 @@ In this project I'll create a one enum which will contains all game items.
         Key,
         Persimmon,
         _SpokeWithBender
-    } 
+    }
 ```
 
-I've used a small hack here. All service items i'll start with underscore sign like _SpokeWithBender_ and I'll use this as variable holder. (so we will able to mark players that they finished some dialogue flow). In normal system usually used scriptable languages like Lua, but we don't won't to overcomplicate this project.
+I've used a small hack here. All service items start with underscore sign like `_SpokeWithBender` and I'll use this as variable holder. (so we will able to mark that players finished some dialogue flow). In a normal system a scriptable languages like Lua could be used, but we don't won't to overcomplicate this project.
 
 ### Inventory.cs
-And component which we will attach to actors (box, Bender and player). Also let's define some method which we will use later like check whether we have item, increment or decrement item count. because we would want to store item and number so i'll create one more class which would store this info.
+A component which we will attach to actors (box, Bender and player). Also let's define some methods which we will use later like check whether we have item, increment or decrement item count. We want to store item and number so i'll create one more class which can store this info.
 ```C#
     [Serializable]
     public class Slot{
@@ -130,16 +131,17 @@ And component which we will attach to actors (box, Bender and player). Also let'
     }      
 ```
 
-After that we would need to add this component to our box, player and Bender. and setup items if needed
-e.g. this is how box inventory looks like. 
+After that we need to add this component to our box, player and Bender. We can then setup items as needed
+
+This is how the box inventory might look like.
 
 ![inventory box](https://cloud.githubusercontent.com/assets/1671030/13838625/dbe0625c-ec2e-11e5-8b21-e257032f6d51.png)
 
-p.s. Don't forget to add empty inventory to the Player
+p.s. Don't forget to add an empty inventory to the Player
 
 ## Sequence configs
 
-Here we need to setup our configs. dialogue flow and so on. We want to config following things
+Here we need to setup our configuration for dialogue flow and so on. We want to configure the following things:
 
 1. Show phrases (this is what NPC will tell us)
 2. Player response 1 button (give player options to select several buttons)
@@ -149,36 +151,39 @@ Here we need to setup our configs. dialogue flow and so on. We want to config fo
 6. Check condition (do we have item or not to trigger different dialogue branches)
 7. Close Dialogue
 
-And then later we would add triggers to our intractable objects and NPC, and then player will com to this zone npc or object will setup 2 parameters self gameObject and opponent game object and start playing sequences. So inside the config if we would need to check some parameters we will just use standard GetComponent<> behavior to check self or opponent inventory.
+Later we will add triggers to our interactive objects and NPC. When the player reaches the zone, NPC or object we will set up 2 parameters, the GameObjects for the player and the opponent, and start playing sequences. Inside the config if we need to check some parameters we will just use the standard `GetComponent<>` method to check the inventory of the player or the opponent.
 
-So. let's start and make this configurable scriptable objects
+So let's start and make this configurable scriptable objects
 
 ### DialogueSequence.cs and DialogueNode.cs
 
-First we need to create some kind of interface who will accept message with actor and opponent info and this class must deprive from ```ScriptableObjectNode``` because this class contains editor ui rect info. position of our node inside graph. As you can se it marked as ```[OneWay]``` because we want to link all our object to properties.
+First we need to create some kind of interface that will accept messages with actor and opponent info. This class must derive from `ScriptableObjectNode`, a base class that contains the required information for the Editor UI rect to position our node inside the graph. As you can see it is marked as `[OneWay]` because we want to link our whole object to properties.
 
-```C# 
+```C#
     [OneWay]
     public abstract class DialogueNode : ScriptableObjectNode {
         public abstract void Execute(GameObject actor, GameObject opponent);
     }  
-``` 
+```
 
-And this is our dialogue holder it will keep all config nodes. 
+And this is our dialogue holder that will keep all config nodes.
 
 ```C#
     [CreateAssetMenu(menuName = "NodeInspectorDemo/Dialogue")]
     public class DialogueSequence : ScriptableObject {
-        [GraphAttribute("StartItem")]
+        [Graph("StartItem")]
         public List<DialogueNode> Items;
         public DialogueNode StartItem;
 
     }
 ```
-```GraphAttribute``` parameter is a a name of the property which used to identify first node what we should use on dialogue start.
+
+The `[Graph]` attribute sets the name of the property that contains the first node that we should use on dialogue start.
 
 ### ShowPhrase.cs
-At the phrase we would nee to use some kind of controller which will show the text on the screen, but we didn't implement it yet, so it's just commented here. Also we would define who will say this phrase
+
+To show a phrase we need to use some kind of controller which will show the text on the screen. We didn't implement it yet, so it's just outlined here. We can also define who will say this phrase with the `Owner` property.
+
 ```C#
 public enum PhraseOwner{
         Actor,
@@ -197,7 +202,7 @@ public enum PhraseOwner{
         }
     }
 ```
-As you can see we use attribute ```[OneWay]``` it identify which node we would call next. I think we will wait while user press button to go to the next node
+As you can see we use the `[OneWay]` attribute to identify which node we should call next. I think we will wait for the user to press a button to go to the next node.
 
 ###PlayerResponse.cs
 
@@ -230,7 +235,9 @@ As you can see we use attribute ```[OneWay]``` it identify which node we would c
 ```
 
 ###PlayAnimation.cs
-Here we would have a link to another external asset. it's not an issue at all.
+
+As can be seen here we can reference any external assets like we would in the normal inspector.
+
 ```C#
     public class PlayAnimation : DialogueNode {
         public AnimationClip Animation;
@@ -245,7 +252,9 @@ Here we would have a link to another external asset. it's not an issue at all.
 ```
 
 ###AddItem.cs
-Here we can use inventory method which we created before
+
+Here we can use the inventory methods we created earlier.
+
 ```C#
  public class AddItem : DialogueNode {
         public Owner    Owner;
@@ -269,8 +278,11 @@ Here we can use inventory method which we created before
 ```
 
 ###HasItem.cs
-On the full game probably would be reasonable to create more complex condition like how many items we have whether it has specific count and so on but for now we will just check is it exists or not.
-we would use copy paste code  from previous class, but if you will use it one more time in another node, don't forget to extract method and use it.
+
+In the full game it would probably be reasonable to create more complex conditions. We could check how many items we have, if we have a specific count, and so on. For now we will just check if the player has the item or not.
+
+We copy paste some code from the previous class, but if you ned to use it one more time in another node, don't forget to extract it as a method and use that instead to avoid code duplication.
+
 ```C#
     public class HasItem : DialogueNode {
         public Owner Owner;
@@ -299,10 +311,12 @@ we would use copy paste code  from previous class, but if you will use it one mo
     }
 ```
 ### CloseDialogue.cs
-I wan't to make sure that we closed all popup windows here. not sure maybe we can just delete it
+
+I want to make sure that we closed all popup windows here. Not sure if that is needed, maybe we can just delete it.
+
 ```C#
     public class CloseDialogue : DialogueNode {
-        
+
         public override void Execute(GameObject actor, GameObject opponent)
         {
             throw new System.NotImplementedException();
@@ -310,17 +324,18 @@ I wan't to make sure that we closed all popup windows here. not sure maybe we ca
     }
 ```
 
-p.s. One more thing what you can create is a node which has Dialogue(our main graph) as parameter, so in this case you can split one complex dialogue to sub dialogue branches.
+p.s. One more thing that you can create is a node which has `Dialogue` (our main graph) as a parameter. With this you could split one complex dialogue into sub dialogue branches.
 
 ## Design first dialogue
-Ok. Now we have all configs node. so let's create our first dialogue config. Create separated folder for configs and go to context menu (right mouse button) and click _Create/NodeInspectorDemo/Dialogue_ or another one which you provide above for your dialogue
 
-Then you need to open NodeInspector it locate at the top unity bar _Window/NodeInspector_
-This inspector works for all selected in project tab configs. so if you don't select your dialogue it will show nothing
-On TopLeft corner  on the inspector bar you will find option _Create_. Use it to create new node configs.
+Now we have all required nodes, so let's create our first dialogue. Create a separate folder for it and go to context menu (right mouse button) and click _Create/NodeInspectorDemo/Dialogue_ or whatever menu entry you provided above for your dialogue.
+
+Then you need to open NodeInspector. It is located at the top unity menu bar under _Window/NodeInspector_.
+This inspector shows whatever node graph you have selected in your project tab, so if you don't select your dialogue it will show nothing.
+In the top left corner of the inspector bar you will find the option _Create_. Use it to create new nodes.
 
 ![NodeInspector create menu](https://cloud.githubusercontent.com/assets/1671030/13841507/bcdfc92e-ec42-11e5-95ea-fe0f41fea2da.png)
 
- so let's create some instances and create our first dialogue.
+So let's create some instances and create our first dialogue.
 
 This is what i've got for our Bender NPC.
