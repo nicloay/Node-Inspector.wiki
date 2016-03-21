@@ -1,8 +1,9 @@
-In this part we will bind our config to scene objects
-Let's start from beginning how our object will interact with each other and how they will run specific animations
+In this part we will bind our node config to scene objects.
+
+Let's start from the beginning how our objects will interact with each other and how they will play specific animations.
 
 # Dialogue Trigger
-We will create custom collider (trigger-on) with area. If player come to this area our component will trigger our animation with 2 parameters self object and incoming object.
+We will create a custom (trigger) collider that covers an area. If a player enters this area our component will trigger our animation. The object with the collider and the player game object will be supplied as parameters to the `Execute` method.
 
 ##DialogueTrigger.cs
 ```C#
@@ -17,23 +18,23 @@ We will create custom collider (trigger-on) with area. If player come to this ar
         }
     }
 ```
-We won't lock user input. but in real game you would need to lock user input. or implement OnTriggerExit and terminate dialogue in this case.
+We won't lock user input here, but in a real game you would need to lock user input or implement `OnTriggerExit` and terminate the dialogue in this case. Otherwise your player could just walk out, and the dialogue would still stay open.
 
-Also you can see that we will use layers, so this trigger won't work if someone like enemy monster come to this area.
-After that create separated layer of your player and use it as a layer mask for this trigger;
+You can also see that we use a `LayerMask` so this trigger won't work if something like a hostile monster enters the area.
+You need to create a separate layer for your player and use it as a layer mask for this trigger.
 
-here is how our bender object will looks like, overflow collider and trigger component
+Here is how our Bender object will looks like with the collider and the `DialogueTrigger` component.
 ![screen shot 2016-03-18 at 11 06 25](https://cloud.githubusercontent.com/assets/1671030/13872189/f1250ec8-ed01-11e5-83c5-324321482837.png)
 
 # Handling Animation 
 
-Let's start with more complex part. Our NPC should open the door, and we want to configure that through our dialogue system. It's not possible to add Animation component to self object. e.g. if our NPC would be able to interact with several external object anywhere we need to store this object links somewhere, or we could access them by tag or separated layers. 
+Let's start with the more complex part. Our NPC should open the door, and we want to configure that through our dialogue system. It's not possible to add the Animation component to the game object directly. If our NPC should be able to interact with external objects we need to store these object references somewhere. Alternatively we could access them by tag or separate layers. 
 
-I don't like tags because we could have several doors at the level and if we provide just one tag we won't know which exactly door we need to open. 
+I don't like tags because we could have several doors at the level and if we provide just one tag we won't know which door we need to open.
 
-I don't like layers because of the same reason as tag and moreover we have limits for total layers number.
+I don't like layers because of the same reason as tag and additionally we have limits for the total number of layers.
 
-This is why I decided create new component which will keep all information about all intractable objects and each objects will have a string key. Unfortunately we will loose ability to use something like combobox in our dialogue config.
+This is why I decided to create a new component which will keep all the information about all interactable objects. Each object will be references by a string key. Unfortunately this way we will lose the ability to use something like a combobox in our dialogue config.
 
 ## InteractableObjects.cs
 ```    [System.Serializable]
@@ -50,9 +51,10 @@ This is why I decided create new component which will keep all information about
         }
     } 
 ```
-So right now we could attach this component to our NPC (Bender) object and give a link with key "door" to it. As you can see we don't handle multiple result here and return just a single object. And if we can't find this object we will return null.
+So right now we could attach this component to our NPC (Bender) object and give it a link with the key "door" to it. As you can see we don't support multiple results here and return just the first object with a matching key. If we can't find any object with the given key we will return `null`.
 
-and as our component is ready we need to modify our PlayAnimation config
+With our component ready we need to modify our PlayAnimation node.
+
 ##PlayAnimation.cs
 ```C#
  public class PlayAnimation : DialogueNode {
@@ -82,19 +84,20 @@ and as our component is ready we need to modify our PlayAnimation config
         }
     }
 ```
-As you can see I'v added parameter key and owner to this config.
 
-It's time to test this component. what we should do first is make this node as default to do that open node inspector right click on this config and select as default object
+As you can see I added properties for `Owner` and `ObjectKey` to this node.
+
+It's time to test this component. What we should do first is mark this node as the default node for this graph. To do that open the node inspector, right click on the node, and choose _Make Default_.
 
 ![Default node](https://cloud.githubusercontent.com/assets/1671030/13872630/613c7ae0-ed05-11e5-8e0c-879903dae281.png)
 
-After that you would see "Start Node" at the top right corner.
+After that you will see "Start Node" at the top right corner of the node.
 
-let's create "open door" animation. I won't explain how to do that it's quite standard process. i'll just move this door up and store animation file to Animation folder
+Let's create an "open door" animation. I won't go into detail how to do that, it's a standard process and more information can be found in the official Unity docs. I'll just move this door up and store the animation file in the _Animation_ folder.
 
-And don't forget to setup our play animation config. You need to choose Onwer=Actor,  objectkey=door, Animation=link to your file
+Don't forget to setup our `PlayAnimation` node. You need to choose `Actor` as the `Owner`,  `door` as the `ObjectKey` and set the `Animation` property to the animation you created.
 
-We need somehow control our character so let's create one which will go left and right. Add rigid body to your Player game object and lock everything except of _X Position_
+We need to somehow control our character, so let's create a simple controller which can go left and right. Add a rigid body to your Player game object and lock everything except _X Position_.
 
 ##CharacterController.cs
 ```C#
@@ -112,13 +115,13 @@ We need somehow control our character so let's create one which will go left and
     }
 ```
 
-I've also added kinematic rigid body to our door. 
-If you did everything right when you will come to bender he will open the door.
+I've also added a kinematic rigid body to our door. 
+If you did everything right, when you go to Bender he will open the door.
 
 # Message boxes
-for this tutorials would be simplest to use Unity ui and show all text at the bottom side of the screen.
-We know that we need one text box and max 2 buttons.
-So lets create UI Stuff and write single controller which will controll all UI elements.
+For this tutorials it would be easiest to use the regular Unity UI and show all text in a simple box at the bottom of the screen.
+We will need one text box and a maximum of 2 buttons.
+So let's create UI Stuff and write a single controller which will control all UI elements.
 
 ## UI
 
@@ -126,7 +129,7 @@ Here is my layout
 
 ![UI layout](https://cloud.githubusercontent.com/assets/1671030/13874407/280b148c-ed11-11e5-8b98-752f84028a60.png)
 
-And here is a controller which will control all ui elements. and also has a self static variable. it would be our pseudo singleton
+And here is a controller that will control all UI elements. It also has a static variable referencing itself, making it a pseudo singleton.
 
 ##UNDER_CONSTRUCTION
-Please see Demo project in the repo. it finished and contains all required changes. Documentation coming soon
+Please see the Demo project in the repo. It is finished and contains all required changes. Documentation coming soon
