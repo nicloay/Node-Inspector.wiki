@@ -128,3 +128,5 @@ Here is my layout
 
 And here is a controller which will control all ui elements. and also has a self static variable. it would be our pseudo singleton
 
+##UNDER_CONSTRUCTION
+Please see Demo project in the repo. it finished and contains all required changes. Documentation coming soon
